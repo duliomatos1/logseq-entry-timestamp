@@ -1,0 +1,25 @@
+{
+  "name": "logseq-entry-timestamp",
+  "version": "0.1.0",
+  "description": "Automatically prefix new Logseq blocks with a timestamp when you press Enter.",
+  "main": "index.html",
+  "license": "MIT",
+  "logseq": {
+    "id": "logseq-entry-timestamp",
+    "title": "Entry Timestamp",
+    "icon": "./icon.svg"
+  },
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --format=iife --target=es2020 --outfile=dist/index.js",
+    "watch": "npm run build -- --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@logseq/libs": "^0.2.8"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "typescript": "^5.6.0"
+  }
+}

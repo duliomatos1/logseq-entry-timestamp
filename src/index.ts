@@ -1,0 +1,81 @@
+import "@logseq/libs";
+import type { SettingSchemaDesc } from "@logseq/libs/dist/LSPlugin";
+import { buildPrefix, DEFAULTS, type Settings } from "./format";
+
+const UUID_RE = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+const ISO_PAGE_RE = /^\d{4}[-_/]\d{2}[-_/]\d{2}$/;
+
+const schema: SettingSchemaDesc[] = [
+  {
+    key: "journalFormat", type: "string", default: DEFAULTS.journalFormat,
+    title: "Format on date pages (journals)",
+    description:
+      "Tokens: YYYY YY MMMM MMM MM M dddd ddd DD D HH H hh h mm m ss s A a. " +
+      "Presets: {date} (follows 'Date style'), {dateShort}, {dateLong}. Wrap literal text in [brackets]. Default: HH:mm",
+  },
+  {
+    key: "otherFormat", type: "string", default: DEFAULTS.otherFormat,
+    title: "Format on other pages",
+    description: "Same tokens as above. Default: DD/MM/YYYY HH:mm  (e.g. 12/10/2025 13:24). Try {date} HH:mm for a locale-aware date.",
+  },
+  {
+    key: "separator", type: "string", default: DEFAULTS.separator,
+    title: "Separator", description: "Text inserted between the timestamp and your entry. Default: one space.",
+  },
+  {
+    key: "textStyle", type: "enum", default: DEFAULTS.textStyle, enumPicker: "select",
+    enumChoices: ["none", "italic", "bold", "bold-italic"],
+    title: "Timestamp emphasis", description: "Wrap the timestamp (not the separator) in italics and/or bold.",
+  },
+  {
+    key: "dateStyle", type: "enum", default: DEFAULTS.dateStyle, enumPicker: "radio",
+    enumChoices: ["short", "long"],
+    title: "Date style for {date}", description: "short → 12/10/2025, long → October 12, 2025 (depends on locale).",
+  },
+  {
+    key: "locale", type: "string", default: DEFAULTS.locale,
+    title: "Locale (optional)", description: "BCP 47 tag such as pt-BR or en-US. Empty = system locale. Affects month/weekday names and {date}.",
+  },
+];
+
+const getSettings = (): Settings => ({ ...DEFAULTS, ...(logseq.settings as Partial<Settings>) });
+
+const idOf = (el: Element | null): string | null =>
+  el?.tagName === "TEXTAREA" ? el.id.match(UUID_RE)?.[1] ?? null : null;
+
+async function isDatePage(blockUuid: string): Promise<boolean> {
+  try {
+    const block = await logseq.Editor.getBlock(blockUuid);
+    const page = block && (await logseq.Editor.getPage(block.page.id));
+    if (!page) return false;
+    return page["journal?"] === true || ISO_PAGE_RE.test(page.originalName ?? page.name);
+  } catch {
+    return false;
+  }
+}
+
+function main() {
+  logseq.useSettingsSchema(schema);
+  const doc = window.parent.document;
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key !== "Enter" || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+    const before = idOf(doc.activeElement);
+    if (!before) return;
+    // Let Logseq create the new block, then act on it.
+    setTimeout(async () => {
+      const ta = doc.activeElement as HTMLTextAreaElement | null;
+      const after = idOf(ta);
+      // New, empty block only: ignores autocomplete picks, outdents, and mid-text splits.
+      if (!after || after === before || ta!.value !== "") return;
+      const prefix = buildPrefix(new Date(), await isDatePage(after), getSettings());
+      if (idOf(doc.activeElement) !== after || (doc.activeElement as HTMLTextAreaElement).value !== "") return;
+      await logseq.Editor.insertAtEditingCursor(prefix);
+    }, 80);
+  };
+
+  doc.addEventListener("keydown", onKeyDown, true);
+  logseq.beforeunload(async () => doc.removeEventListener("keydown", onKeyDown, true));
+}
+
+logseq.ready(main).catch(console.error);
