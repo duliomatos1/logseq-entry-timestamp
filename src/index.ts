@@ -70,7 +70,8 @@ async function splitBlock(uuid: string, ta: HTMLTextAreaElement, stamp: boolean)
   const tail = ta.value.slice(pos);
   const when = new Date();
   // Insert first: this commits the editor, so our update of the old block isn't overwritten.
-  await logseq.Editor.insertBlock(uuid, tail, { sibling: true, before: false, focus: true });
+  const created = await logseq.Editor.insertBlock(uuid, tail, { sibling: true, before: false });
+  if (created) await logseq.Editor.editBlock(created.uuid, { pos: 0 });
   if (!stamp || !head.trim()) {
     if (tail) await logseq.Editor.updateBlock(uuid, head);
     return;
