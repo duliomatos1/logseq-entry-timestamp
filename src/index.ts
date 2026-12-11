@@ -1,6 +1,6 @@
 import "@logseq/libs";
 import type { SettingSchemaDesc } from "@logseq/libs/dist/LSPlugin";
-import { buildPrefix, DEFAULTS, type Settings } from "./format";
+import { buildPrefix, hasPrefix, insertPrefix, DEFAULTS, type Settings } from "./format";
 
 const UUID_RE = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 const ISO_PAGE_RE = /^\d{4}[-_/]\d{2}[-_/]\d{2}$/;
@@ -62,16 +62,21 @@ function main() {
     if (e.key !== "Enter" || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
     const before = idOf(doc.activeElement);
     if (!before) return;
-    // Let Logseq create the new block, then act on it.
+    const pressedAt = new Date();
+    // Let Logseq finish the Enter, then stamp the block that was just typed.
     setTimeout(async () => {
-      const ta = doc.activeElement as HTMLTextAreaElement | null;
-      const after = idOf(ta);
-      // New, empty block only: ignores autocomplete picks, outdents, and mid-text splits.
-      if (!after || after === before || ta!.value !== "") return;
-      const prefix = buildPrefix(new Date(), await isDatePage(after), getSettings());
-      if (idOf(doc.activeElement) !== after || (doc.activeElement as HTMLTextAreaElement).value !== "") return;
-      await logseq.Editor.insertAtEditingCursor(prefix);
-    }, 80);
+      const after = idOf(doc.activeElement);
+      // Focus moved to another block => Enter created/moved to a new block (not an autocomplete pick).
+      if (!after || after === before) return;
+      const block = await logseq.Editor.getBlock(before);
+      const content = block?.content ?? "";
+      if (!content.trim()) return;
+      const settings = getSettings();
+      const datePage = await isDatePage(before);
+      if (hasPrefix(content, datePage, settings)) return;
+      const prefix = buildPrefix(pressedAt, datePage, settings);
+      await logseq.Editor.updateBlock(before, insertPrefix(content, prefix));
+    }, 150);
   };
 
   doc.addEventListener("keydown", onKeyDown, true);

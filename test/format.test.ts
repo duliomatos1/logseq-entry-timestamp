@@ -15,3 +15,17 @@ test("long date preset", () =>
   assert.equal(buildPrefix(d, false, { ...s, otherFormat: "{dateLong} [at] h:mm a", dateStyle: "long" }), "October 12, 2025 at 1:24 pm "));
 test("{date} follows style", () =>
   assert.equal(buildPrefix(d, false, { ...s, otherFormat: "{date}", dateStyle: "long" }), "October 12, 2025 "));
+
+import { hasPrefix, insertPrefix } from "../src/format.ts";
+test("hasPrefix detects generated stamps", () => {
+  assert.ok(hasPrefix("13:24 hi", true, s));
+  assert.ok(!hasPrefix("hi 13:24", true, s));
+  assert.ok(hasPrefix("12/10/2025 13:24 hi", false, s));
+  assert.ok(hasPrefix("**13:24** hi", true, { ...s, textStyle: "bold" }));
+  assert.ok(hasPrefix("October 12, 2025 at 1:24 pm x", false, { ...s, otherFormat: "{dateLong} [at] h:mm a" }));
+});
+test("insertPrefix respects task markers", () => {
+  assert.equal(insertPrefix("TODO buy milk", "13:24 "), "TODO 13:24 buy milk");
+  assert.equal(insertPrefix("## Title", "13:24 "), "## 13:24 Title");
+  assert.equal(insertPrefix("plain", "13:24 "), "13:24 plain");
+});

@@ -1,9 +1,9 @@
 # Entry Timestamp (Logseq plugin)
 
-Press **Enter** to create a new block and it starts with a timestamp.
+Press **Enter** and the block you just typed gets a timestamp at its start.
 
-- On journal / date pages: time only (`13:24 `)
-- On other pages: `12/10/2025 13:24 `
+- On journal / date pages: time only (`13:24 your text`)
+- On other pages: `12/10/2025 13:24 your text`
 
 ## Install (development)
 ```
@@ -26,7 +26,7 @@ presets `{date}` (follows Date style), `{dateShort}`, `{dateLong}`. Literal text
 Example: `{dateLong} [at] h:mm a` → `October 12, 2025 at 1:24 pm`.
 
 ## Behavior notes
-The timestamp is only inserted into a *newly created, empty* block after Enter. It is skipped for
-Shift/Ctrl/Cmd/Alt+Enter, autocomplete selections, and when Enter splits text mid-block.
+The timestamp is added to the start of the block you just typed when you press Enter (after any task marker or heading hashes).
+It is skipped for Shift/Ctrl/Cmd/Alt+Enter, autocomplete selections, empty blocks, and blocks that already start with a matching timestamp.
 
 `npm test` runs the formatter tests.

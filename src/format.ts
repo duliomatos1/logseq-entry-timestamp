@@ -70,3 +70,33 @@ export function buildPrefix(d: Date, isDatePage: boolean, s: Settings): string {
   const w = WRAP[s.textStyle] ?? "";
   return `${w}${formatDate(d, template, s)}${w}${s.separator}`;
 }
+
+const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const TOKEN_RE: Record<string, string> = {
+  YYYY: "\\d{4}", YY: "\\d{2}", MM: "\\d{2}", DD: "\\d{2}", HH: "\\d{2}", hh: "\\d{2}", mm: "\\d{2}", ss: "\\d{2}",
+  M: "\\d{1,2}", D: "\\d{1,2}", H: "\\d{1,2}", h: "\\d{1,2}", m: "\\d{1,2}", s: "\\d{1,2}",
+  A: "(?:AM|PM)", a: "(?:am|pm)", MMMM: "[\\p{L}.]+", MMM: "[\\p{L}.]+", dddd: "[\\p{L}.]+", ddd: "[\\p{L}.]+",
+  "{date}": "[^\\n]{4,40}?", "{dateShort}": "[^\\n]{4,20}?", "{dateLong}": "[^\\n]{4,40}?",
+};
+
+/** True if `text` already starts with a timestamp generated from the matching template. */
+export function hasPrefix(text: string, isDatePage: boolean, s: Settings): boolean {
+  const template = (isDatePage ? s.journalFormat : s.otherFormat) || (isDatePage ? DEFAULTS.journalFormat : DEFAULTS.otherFormat);
+  let out = "";
+  let last = 0;
+  for (const m of template.matchAll(TOKEN)) {
+    out += esc(template.slice(last, m.index));
+    out += m[1] !== undefined ? esc(m[1]) : TOKEN_RE[m[0]] ?? esc(m[0]);
+    last = m.index! + m[0].length;
+  }
+  out += esc(template.slice(last));
+  const w = esc(WRAP[s.textStyle] ?? "");
+  return new RegExp(`^${w}${out}${w}${esc(s.separator)}`, "u").test(text);
+}
+
+/** Insert `prefix` at the start of block content, after any task marker / heading hashes. */
+export function insertPrefix(content: string, prefix: string): string {
+  const m = content.match(/^(?:#{1,6} )?(?:(?:TODO|DOING|DONE|LATER|NOW|WAITING|CANCELED|CANCELLED|IN-PROGRESS|WAIT|STARTED) )?/);
+  const head = m ? m[0] : "";
+  return head + prefix + content.slice(head.length);
+}
