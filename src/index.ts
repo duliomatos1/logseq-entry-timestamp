@@ -39,7 +39,7 @@ const schema: SettingSchemaDesc[] = [
   {
     key: "modifierKey", type: "enum", default: DEFAULTS.modifierKey, enumPicker: "select",
     enumChoices: ["alt", "ctrl", "meta", "shift"],
-    title: "Modifier key", description: "Held together with Enter to override the default. Alt (Option) is recommended: Shift+Enter inserts a line break and Ctrl/Cmd+Enter toggles TODO in Logseq, so neither creates a new block.",
+    title: "Modifier key", description: "Held together with Enter to override the default. The plugin handles this combo itself (Logseq ignores Alt+Enter), splitting the block at the cursor. Avoid Shift (line break) and Ctrl/Cmd (toggle TODO) unless you want to replace those.",
   },
   {
     key: "modifierMode", type: "enum", default: DEFAULTS.modifierMode, enumPicker: "radio",
@@ -64,6 +64,24 @@ async function isDatePage(blockUuid: string): Promise<boolean> {
   }
 }
 
+async function splitBlock(uuid: string, ta: HTMLTextAreaElement, stamp: boolean) {
+  const pos = ta.selectionStart ?? ta.value.length;
+  const head = ta.value.slice(0, pos);
+  const tail = ta.value.slice(pos);
+  const when = new Date();
+  // Insert first: this commits the editor, so our update of the old block isn't overwritten.
+  await logseq.Editor.insertBlock(uuid, tail, { sibling: true, before: false, focus: true });
+  if (!stamp || !head.trim()) {
+    if (tail) await logseq.Editor.updateBlock(uuid, head);
+    return;
+  }
+  const settings = getSettings();
+  const datePage = await isDatePage(uuid);
+  const text = hasPrefix(head, datePage, settings) ? head : insertPrefix(head, buildPrefix(when, datePage, settings));
+  await new Promise((r) => setTimeout(r, 100));
+  await logseq.Editor.updateBlock(uuid, text);
+}
+
 function main() {
   logseq.useSettingsSchema(schema);
   const doc = window.parent.document;
@@ -74,9 +92,19 @@ function main() {
     const held = { alt: e.altKey, ctrl: e.ctrlKey, meta: e.metaKey, shift: e.shiftKey };
     const others = Object.entries(held).some(([k, v]) => v && k !== modifierKey);
     if (others) return;
-    if (held[modifierKey] !== (modifierMode === "only")) return;
+    const modHeld = held[modifierKey];
     const before = idOf(doc.activeElement);
     if (!before) return;
+    if (modHeld) {
+      // Logseq ignores modifier+Enter, so we perform the "new block" ourselves.
+      const ta = doc.activeElement as HTMLTextAreaElement;
+      if (!ta.value.trim()) return; // empty block: leave Logseq's own Enter behavior (outdent etc.)
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      void splitBlock(before, ta, modifierMode === "only");
+      return;
+    }
+    if (modifierMode === "only") return;
     const pressedAt = new Date();
     // Let Logseq finish the Enter, then stamp the block that was just typed.
     setTimeout(async () => {

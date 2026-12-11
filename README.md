@@ -29,6 +29,6 @@ Example: `{dateLong} [at] h:mm a` → `October 12, 2025 at 1:24 pm`.
 
 ## Behavior notes
 The timestamp is added to the start of the block you just typed when you press Enter (after any task marker or heading hashes).
-It is skipped when the configured modifier is held (or, in `only` mode, when it isn't), for other modifier combos, autocomplete selections, empty blocks, and blocks that already start with a matching timestamp.
+Modifier+Enter is handled by the plugin itself (Logseq ignores Alt+Enter): it splits the block at the cursor, stamping the first part or not depending on the mode. It is skipped for empty blocks, autocomplete selections and other modifier combos.
 
 `npm test` runs the formatter tests.
