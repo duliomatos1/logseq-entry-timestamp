@@ -8,6 +8,8 @@ export interface Settings {
   textStyle: TextStyle;
   dateStyle: DateStyle;
   locale: string;
+  modifierKey: "alt" | "ctrl" | "meta" | "shift";
+  modifierMode: "skip" | "only";
 }
 
 export const DEFAULTS: Settings = {
@@ -17,6 +19,8 @@ export const DEFAULTS: Settings = {
   textStyle: "none",
   dateStyle: "short",
   locale: "",
+  modifierKey: "alt",
+  modifierMode: "skip",
 };
 
 const pad = (n: number, w = 2) => String(n).padStart(w, "0");

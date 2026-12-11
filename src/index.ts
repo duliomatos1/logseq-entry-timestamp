@@ -36,6 +36,16 @@ const schema: SettingSchemaDesc[] = [
     key: "locale", type: "string", default: DEFAULTS.locale,
     title: "Locale (optional)", description: "BCP 47 tag such as pt-BR or en-US. Empty = system locale. Affects month/weekday names and {date}.",
   },
+  {
+    key: "modifierKey", type: "enum", default: DEFAULTS.modifierKey, enumPicker: "select",
+    enumChoices: ["alt", "ctrl", "meta", "shift"],
+    title: "Modifier key", description: "Held together with Enter to override the default. Alt (Option) is recommended: Shift+Enter inserts a line break and Ctrl/Cmd+Enter toggles TODO in Logseq, so neither creates a new block.",
+  },
+  {
+    key: "modifierMode", type: "enum", default: DEFAULTS.modifierMode, enumPicker: "radio",
+    enumChoices: ["skip", "only"],
+    title: "Modifier behavior", description: "skip → Enter always stamps; Modifier+Enter does not. only → plain Enter does not stamp; Modifier+Enter does.",
+  },
 ];
 
 const getSettings = (): Settings => ({ ...DEFAULTS, ...(logseq.settings as Partial<Settings>) });
@@ -59,7 +69,12 @@ function main() {
   const doc = window.parent.document;
 
   const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key !== "Enter" || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+    if (e.key !== "Enter" || e.isComposing) return;
+    const { modifierKey, modifierMode } = getSettings();
+    const held = { alt: e.altKey, ctrl: e.ctrlKey, meta: e.metaKey, shift: e.shiftKey };
+    const others = Object.entries(held).some(([k, v]) => v && k !== modifierKey);
+    if (others) return;
+    if (held[modifierKey] !== (modifierMode === "only")) return;
     const before = idOf(doc.activeElement);
     if (!before) return;
     const pressedAt = new Date();
