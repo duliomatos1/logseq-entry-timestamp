@@ -7,7 +7,7 @@
   "logseq": {
     "id": "logseq-entry-timestamp",
     "title": "Entry Timestamp",
-    "icon": "./icon.svg"
+    "icon": "./icon.png"
   },
   "scripts": {
     "build": "esbuild src/index.ts --bundle --format=iife --target=es2020 --outfile=dist/index.js",

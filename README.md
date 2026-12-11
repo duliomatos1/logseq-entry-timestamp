@@ -75,6 +75,10 @@ npm run typecheck
 npm test           # formatter tests (Node 22.6+)
 ```
 
+## Releasing
+
+Push a tag like `v0.1.0` (matching `package.json`). The `Build plugin` workflow runs typecheck and tests, builds, and publishes a GitHub release with `logseq-entry-timestamp.zip` attached. `marketplace/manifest.json` is the file to submit to [logseq/marketplace](https://github.com/logseq/marketplace) under `packages/logseq-entry-timestamp/` together with `icon.png`.
+
 ## License
 
 MIT

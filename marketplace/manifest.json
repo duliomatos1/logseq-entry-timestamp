@@ -1,0 +1,7 @@
+{
+  "title": "Entry Timestamp",
+  "description": "Stamp each entry with a configurable timestamp (time on journals, date and time elsewhere) when you press Enter.",
+  "author": "duliomatos1",
+  "repo": "duliomatos1/logseq-entry-timestamp",
+  "icon": "icon.png"
+}

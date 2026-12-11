@@ -1,0 +1,42 @@
+name: Build plugin
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+env:
+  PLUGIN_NAME: logseq-entry-timestamp
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.x"
+          cache: npm
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+      - name: Package release zip
+        run: |
+          mkdir "$PLUGIN_NAME"
+          cp README.md LICENSE package.json index.html icon.png "$PLUGIN_NAME"/
+          cp -r dist "$PLUGIN_NAME"/
+          zip -r "$PLUGIN_NAME.zip" "$PLUGIN_NAME"
+
+      - name: Create release with zip attached
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "$PLUGIN_NAME.zip" \
+            --title "$GITHUB_REF_NAME" --generate-notes
